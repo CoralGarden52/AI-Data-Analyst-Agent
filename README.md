@@ -4,9 +4,7 @@
 
 ## 演示视频
 
-<video src="./demo.mp4" controls width="960"></video>
-
-如当前平台不支持内嵌播放，可直接打开视频文件：[demo.mp4](./demo.mp4)
+![演示动图](./demo.gif)
 
 ## 痛点分析（现有项目的机会窗口）
 
