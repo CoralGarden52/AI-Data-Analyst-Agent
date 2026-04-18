@@ -1,0 +1,49 @@
+{
+  "terms": {
+    "gmv": {
+      "aliases": ["gmv", "成交额", "实收金额", "交易额", "revenue"],
+      "default_table": "fact_orders",
+      "definition": "订单支付完成后的实收金额总和"
+    },
+    "order_cnt": {
+      "aliases": ["订单量", "订单数", "order count", "orders"],
+      "default_table": "fact_orders",
+      "definition": "按订单ID去重统计"
+    },
+    "refund_amount": {
+      "aliases": ["退款金额", "退款额", "refund amount"],
+      "default_table": "fact_returns",
+      "definition": "用户退款申请中确认退款的金额总和"
+    },
+    "ad_spend": {
+      "aliases": ["广告花费", "投放成本", "marketing spend", "ad spend"],
+      "default_table": "fact_marketing_spend",
+      "definition": "营销渠道与活动维度的广告支出"
+    },
+    "chargeback_rate": {
+      "aliases": ["拒付率", "chargeback", "拒付"],
+      "default_table": "fact_payments",
+      "definition": "支付记录中拒付订单占比"
+    },
+    "ticket_cnt": {
+      "aliases": ["工单量", "工单数", "ticket count"],
+      "default_table": "fact_support_tickets",
+      "definition": "售后或支持工单总量"
+    },
+    "avg_csat": {
+      "aliases": ["满意度", "csat", "评分"],
+      "default_table": "fact_support_tickets",
+      "definition": "工单满意度平均分"
+    },
+    "region": {
+      "aliases": ["区域", "大区", "region"],
+      "default_table": "dim_region",
+      "definition": "地理区域维度"
+    },
+    "channel": {
+      "aliases": ["渠道", "来源渠道", "channel"],
+      "default_table": "dim_channel",
+      "definition": "流量或交易来源渠道"
+    }
+  }
+}

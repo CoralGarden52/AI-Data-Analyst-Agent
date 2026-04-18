@@ -1,0 +1,30 @@
+{
+  "datasets": [
+    {
+      "id": "ecommerce",
+      "name": "Ecommerce Demo",
+      "description": "Demo ecommerce warehouse.",
+      "sqlite_path": "../../data/warehouse.db",
+      "semantic_path": "./metadata.json",
+      "starter_questions": [
+        "最近30天GMV趋势如何？",
+        "最近30天订单量按区域对比",
+        "新老客的订单量占比是多少？"
+      ],
+      "bootstrap": "demo_ecommerce"
+    },
+    {
+      "id": "ops_quality",
+      "name": "Ops Quality Demo",
+      "description": "Demo operations quality warehouse.",
+      "sqlite_path": "../../data/ops_quality.db",
+      "semantic_path": "./ops_metadata.json",
+      "starter_questions": [
+        "最近30天按区域拆解GMV",
+        "近7天退款率变化趋势",
+        "各渠道履约时效对比"
+      ],
+      "bootstrap": "ops_quality"
+    }
+  ]
+}

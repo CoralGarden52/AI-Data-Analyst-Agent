@@ -1,0 +1,82 @@
+{
+  "catalog": "default",
+  "schema": "analytics",
+  "business_terms": {
+    "gmv": ["gmv", "sales", "revenue", "成交额", "营业额"],
+    "order_cnt": ["order count", "orders", "订单数"],
+    "buyer_cnt": ["buyer count", "active buyers", "买家数", "用户数"],
+    "region": ["region", "area", "大区", "区域"],
+    "channel": ["channel", "source", "渠道"],
+    "user_type": ["user type", "new user", "existing user", "新老客"],
+    "business_line": ["business line", "业务线", "品类"]
+  },
+  "models": [
+    {
+      "name": "fact_orders",
+      "description": "Order fact table at order grain.",
+      "primary_key": "order_id",
+      "time_column": "pay_time",
+      "columns": [
+        { "name": "order_id", "description": "Unique order id", "aliases": ["order"] },
+        { "name": "user_id", "description": "User id", "aliases": ["buyer_id"] },
+        { "name": "region_id", "description": "Region foreign key", "aliases": ["area_id"] },
+        { "name": "channel_id", "description": "Channel foreign key", "aliases": ["source_id"] },
+        { "name": "business_line", "description": "Business line", "aliases": ["category"] },
+        { "name": "pay_amount", "description": "Paid amount", "aliases": ["amount", "gmv"] },
+        { "name": "pay_time", "description": "Payment date", "aliases": ["date", "order_date"] }
+      ]
+    },
+    {
+      "name": "dim_region",
+      "description": "Region dimension.",
+      "primary_key": "region_id",
+      "columns": [
+        { "name": "region_id", "description": "Region id", "aliases": [] },
+        { "name": "region_name", "description": "Region name", "aliases": ["region"] }
+      ]
+    },
+    {
+      "name": "dim_channel",
+      "description": "Channel dimension.",
+      "primary_key": "channel_id",
+      "columns": [
+        { "name": "channel_id", "description": "Channel id", "aliases": [] },
+        { "name": "channel_name", "description": "Channel name", "aliases": ["channel"] }
+      ]
+    },
+    {
+      "name": "dim_user",
+      "description": "User dimension.",
+      "primary_key": "user_id",
+      "columns": [
+        { "name": "user_id", "description": "User id", "aliases": [] },
+        { "name": "user_type", "description": "New or existing user", "aliases": ["new_old"] }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "name": "orders_region",
+      "models": ["fact_orders", "dim_region"],
+      "joinType": "MANY_TO_ONE",
+      "condition": "fact_orders.region_id = dim_region.region_id"
+    },
+    {
+      "name": "orders_channel",
+      "models": ["fact_orders", "dim_channel"],
+      "joinType": "MANY_TO_ONE",
+      "condition": "fact_orders.channel_id = dim_channel.channel_id"
+    },
+    {
+      "name": "orders_user",
+      "models": ["fact_orders", "dim_user"],
+      "joinType": "MANY_TO_ONE",
+      "condition": "fact_orders.user_id = dim_user.user_id"
+    }
+  ],
+  "default_join_paths": [
+    ["fact_orders", "dim_region"],
+    ["fact_orders", "dim_channel"],
+    ["fact_orders", "dim_user"]
+  ]
+}

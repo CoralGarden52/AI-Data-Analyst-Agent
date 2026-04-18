@@ -1,0 +1,256 @@
+{
+  "catalog": "default",
+  "schema": "ops_quality",
+  "business_terms": {
+    "gmv": ["gmv", "支付金额", "交易额", "销售额", "revenue"],
+    "order_cnt": ["订单量", "订单数", "order count", "orders"],
+    "refund_amount": ["退款金额", "退款额", "returns amount", "refund"],
+    "ad_spend": ["广告花费", "投放成本", "marketing spend", "ad cost"],
+    "chargeback_rate": ["拒付率", "chargeback", "拒付"],
+    "ticket_cnt": ["工单量", "工单数", "ticket", "tickets"],
+    "avg_resolution_hours": ["处理时长", "解决时长", "resolution hours"],
+    "avg_csat": ["满意度", "csat", "评分"],
+    "escalation_rate": ["升级率", "escalation rate", "升级工单占比"],
+    "region": ["区域", "大区", "region"],
+    "channel": ["渠道", "来源渠道", "channel"],
+    "merchant": ["商家", "merchant"],
+    "store": ["门店", "店铺", "store"],
+    "campaign": ["活动", "campaign", "营销活动"],
+    "promo": ["促销", "优惠", "promotion"]
+  },
+  "models": [
+    {
+      "name": "fact_orders",
+      "description": "订单主事实表，记录订单生命周期和支付金额。",
+      "primary_key": "order_id",
+      "time_column": "order_time",
+      "columns": [
+        { "name": "order_id", "description": "订单ID", "aliases": ["order"] },
+        { "name": "date_key", "description": "日期键", "aliases": ["date"] },
+        { "name": "customer_id", "description": "客户ID", "aliases": ["customer"] },
+        { "name": "store_id", "description": "门店ID", "aliases": ["store"] },
+        { "name": "merchant_id", "description": "商家ID", "aliases": ["merchant"] },
+        { "name": "region_id", "description": "区域ID", "aliases": ["region"] },
+        { "name": "channel_id", "description": "渠道ID", "aliases": ["channel"] },
+        { "name": "campaign_id", "description": "活动ID", "aliases": ["campaign"] },
+        { "name": "promo_id", "description": "促销ID", "aliases": ["promo"] },
+        { "name": "pay_amount", "description": "支付金额", "aliases": ["gmv", "revenue"] }
+      ]
+    },
+    {
+      "name": "fact_order_items",
+      "description": "订单明细事实表，支持品类、SKU粒度分析。",
+      "primary_key": "order_item_id",
+      "columns": [
+        { "name": "order_item_id", "description": "订单明细ID", "aliases": ["order item"] },
+        { "name": "order_id", "description": "订单ID", "aliases": ["order"] },
+        { "name": "sku_id", "description": "SKU ID", "aliases": ["sku"] },
+        { "name": "quantity", "description": "件数", "aliases": ["qty"] },
+        { "name": "line_amount", "description": "明细实收金额", "aliases": ["item gmv"] }
+      ]
+    },
+    {
+      "name": "fact_returns",
+      "description": "退款退货事实表。",
+      "primary_key": "return_id",
+      "time_column": "requested_at",
+      "columns": [
+        { "name": "return_id", "description": "退款单ID", "aliases": ["return"] },
+        { "name": "order_id", "description": "订单ID", "aliases": ["order"] },
+        { "name": "order_item_id", "description": "订单明细ID", "aliases": ["item"] },
+        { "name": "return_amount", "description": "退款金额", "aliases": ["refund"] }
+      ]
+    },
+    {
+      "name": "fact_payments",
+      "description": "支付事实表，记录支付方式、手续费、拒付标记。",
+      "primary_key": "payment_id",
+      "time_column": "pay_time",
+      "columns": [
+        { "name": "payment_id", "description": "支付流水ID", "aliases": ["payment"] },
+        { "name": "order_id", "description": "订单ID", "aliases": ["order"] },
+        { "name": "payment_method_id", "description": "支付方式ID", "aliases": ["payment method"] },
+        { "name": "paid_amount", "description": "支付金额", "aliases": ["paid amount"] },
+        { "name": "chargeback_flag", "description": "是否拒付", "aliases": ["chargeback"] }
+      ]
+    },
+    {
+      "name": "fact_fulfillment",
+      "description": "履约配送事实表。",
+      "primary_key": "shipment_id",
+      "columns": [
+        { "name": "shipment_id", "description": "运单ID", "aliases": ["shipment"] },
+        { "name": "order_id", "description": "订单ID", "aliases": ["order"] },
+        { "name": "fulfillment_mode_id", "description": "履约模式ID", "aliases": ["fulfillment mode"] },
+        { "name": "delivery_hours", "description": "履约时长(小时)", "aliases": ["delivery hours"] },
+        { "name": "on_time_flag", "description": "是否准时", "aliases": ["on time"] }
+      ]
+    },
+    {
+      "name": "fact_marketing_spend",
+      "description": "营销投放事实表，按天按活动按渠道。",
+      "primary_key": "spend_id",
+      "time_column": "date_key",
+      "columns": [
+        { "name": "spend_id", "description": "花费记录ID", "aliases": ["spend"] },
+        { "name": "date_key", "description": "日期键", "aliases": ["date"] },
+        { "name": "channel_id", "description": "渠道ID", "aliases": ["channel"] },
+        { "name": "campaign_id", "description": "活动ID", "aliases": ["campaign"] },
+        { "name": "ad_spend", "description": "广告花费", "aliases": ["ad spend"] },
+        { "name": "conversions", "description": "转化数", "aliases": ["conversions"] }
+      ]
+    },
+    {
+      "name": "fact_inventory_snapshot",
+      "description": "库存快照事实表。",
+      "primary_key": "snapshot_id",
+      "time_column": "date_key",
+      "columns": [
+        { "name": "snapshot_id", "description": "快照ID", "aliases": ["snapshot"] },
+        { "name": "date_key", "description": "日期键", "aliases": ["date"] },
+        { "name": "store_id", "description": "门店ID", "aliases": ["store"] },
+        { "name": "sku_id", "description": "SKU ID", "aliases": ["sku"] },
+        { "name": "on_hand_qty", "description": "可用库存", "aliases": ["on hand"] },
+        { "name": "reserved_qty", "description": "预留库存", "aliases": ["reserved"] }
+      ]
+    },
+    {
+      "name": "fact_settlement",
+      "description": "结算事实表，包含佣金与打款时间。",
+      "primary_key": "settlement_id",
+      "time_column": "payout_date",
+      "columns": [
+        { "name": "settlement_id", "description": "结算ID", "aliases": ["settlement"] },
+        { "name": "order_id", "description": "订单ID", "aliases": ["order"] },
+        { "name": "merchant_id", "description": "商家ID", "aliases": ["merchant"] },
+        { "name": "settled_amount", "description": "结算金额", "aliases": ["payout"] },
+        { "name": "commission_amount", "description": "平台佣金", "aliases": ["commission"] }
+      ]
+    },
+    {
+      "name": "fact_risk_events",
+      "description": "风控事件事实表。",
+      "primary_key": "risk_event_id",
+      "time_column": "event_time",
+      "columns": [
+        { "name": "risk_event_id", "description": "风险事件ID", "aliases": ["risk"] },
+        { "name": "order_id", "description": "订单ID", "aliases": ["order"] },
+        { "name": "customer_id", "description": "客户ID", "aliases": ["customer"] },
+        { "name": "risk_score", "description": "风险分", "aliases": ["risk score"] },
+        { "name": "is_blocked", "description": "是否拦截", "aliases": ["blocked"] }
+      ]
+    },
+    {
+      "name": "fact_support_tickets",
+      "description": "售后工单事实表。",
+      "primary_key": "ticket_id",
+      "time_column": "created_at",
+      "columns": [
+        { "name": "ticket_id", "description": "工单ID", "aliases": ["ticket"] },
+        { "name": "order_id", "description": "订单ID", "aliases": ["order"] },
+        { "name": "customer_id", "description": "客户ID", "aliases": ["customer"] },
+        { "name": "team_id", "description": "处理团队ID", "aliases": ["team"] },
+        { "name": "channel_id", "description": "工单渠道ID", "aliases": ["ticket channel"] },
+        { "name": "severity_id", "description": "优先级ID", "aliases": ["severity"] },
+        { "name": "resolution_hours", "description": "解决时长", "aliases": ["resolution"] },
+        { "name": "csat_score", "description": "满意度", "aliases": ["csat"] }
+      ]
+    },
+    {
+      "name": "dim_region",
+      "description": "区域维表",
+      "primary_key": "region_id",
+      "columns": [
+        { "name": "region_id", "description": "区域ID", "aliases": [] },
+        { "name": "region_name", "description": "区域名称", "aliases": ["region"] }
+      ]
+    },
+    {
+      "name": "dim_channel",
+      "description": "渠道维表",
+      "primary_key": "channel_id",
+      "columns": [
+        { "name": "channel_id", "description": "渠道ID", "aliases": [] },
+        { "name": "channel_name", "description": "渠道名称", "aliases": ["channel"] }
+      ]
+    },
+    {
+      "name": "dim_customer",
+      "description": "客户维表",
+      "primary_key": "customer_id",
+      "columns": [
+        { "name": "customer_id", "description": "客户ID", "aliases": [] },
+        { "name": "membership_level", "description": "会员等级", "aliases": ["member level"] }
+      ]
+    },
+    {
+      "name": "dim_store",
+      "description": "门店维表",
+      "primary_key": "store_id",
+      "columns": [
+        { "name": "store_id", "description": "门店ID", "aliases": [] },
+        { "name": "merchant_id", "description": "商家ID", "aliases": ["merchant"] },
+        { "name": "region_id", "description": "区域ID", "aliases": ["region"] }
+      ]
+    },
+    {
+      "name": "dim_merchant",
+      "description": "商家维表",
+      "primary_key": "merchant_id",
+      "columns": [
+        { "name": "merchant_id", "description": "商家ID", "aliases": [] },
+        { "name": "merchant_name", "description": "商家名称", "aliases": ["merchant"] },
+        { "name": "risk_level", "description": "风险等级", "aliases": ["risk level"] }
+      ]
+    },
+    {
+      "name": "dim_sku",
+      "description": "SKU维表",
+      "primary_key": "sku_id",
+      "columns": [
+        { "name": "sku_id", "description": "SKU ID", "aliases": [] },
+        { "name": "product_id", "description": "商品ID", "aliases": ["product"] },
+        { "name": "list_price", "description": "标价", "aliases": ["price"] }
+      ]
+    },
+    {
+      "name": "dim_campaign",
+      "description": "营销活动维表",
+      "primary_key": "campaign_id",
+      "columns": [
+        { "name": "campaign_id", "description": "活动ID", "aliases": [] },
+        { "name": "campaign_name", "description": "活动名", "aliases": ["campaign"] },
+        { "name": "objective", "description": "活动目标", "aliases": ["objective"] }
+      ]
+    },
+    {
+      "name": "dim_promo",
+      "description": "促销维表",
+      "primary_key": "promo_id",
+      "columns": [
+        { "name": "promo_id", "description": "促销ID", "aliases": [] },
+        { "name": "promo_name", "description": "促销名称", "aliases": ["promotion"] },
+        { "name": "promo_type", "description": "促销类型", "aliases": ["promo type"] }
+      ]
+    }
+  ],
+  "relationships": [
+    { "name": "order_region", "models": ["fact_orders", "dim_region"], "joinType": "MANY_TO_ONE", "condition": "fact_orders.region_id = dim_region.region_id" },
+    { "name": "order_channel", "models": ["fact_orders", "dim_channel"], "joinType": "MANY_TO_ONE", "condition": "fact_orders.channel_id = dim_channel.channel_id" },
+    { "name": "order_customer", "models": ["fact_orders", "dim_customer"], "joinType": "MANY_TO_ONE", "condition": "fact_orders.customer_id = dim_customer.customer_id" },
+    { "name": "order_store", "models": ["fact_orders", "dim_store"], "joinType": "MANY_TO_ONE", "condition": "fact_orders.store_id = dim_store.store_id" },
+    { "name": "order_merchant", "models": ["fact_orders", "dim_merchant"], "joinType": "MANY_TO_ONE", "condition": "fact_orders.merchant_id = dim_merchant.merchant_id" },
+    { "name": "order_campaign", "models": ["fact_orders", "dim_campaign"], "joinType": "MANY_TO_ONE", "condition": "fact_orders.campaign_id = dim_campaign.campaign_id" },
+    { "name": "order_promo", "models": ["fact_orders", "dim_promo"], "joinType": "MANY_TO_ONE", "condition": "fact_orders.promo_id = dim_promo.promo_id" },
+    { "name": "item_order", "models": ["fact_order_items", "fact_orders"], "joinType": "MANY_TO_ONE", "condition": "fact_order_items.order_id = fact_orders.order_id" },
+    { "name": "item_sku", "models": ["fact_order_items", "dim_sku"], "joinType": "MANY_TO_ONE", "condition": "fact_order_items.sku_id = dim_sku.sku_id" },
+    { "name": "return_order", "models": ["fact_returns", "fact_orders"], "joinType": "MANY_TO_ONE", "condition": "fact_returns.order_id = fact_orders.order_id" },
+    { "name": "payment_order", "models": ["fact_payments", "fact_orders"], "joinType": "MANY_TO_ONE", "condition": "fact_payments.order_id = fact_orders.order_id" },
+    { "name": "fulfillment_order", "models": ["fact_fulfillment", "fact_orders"], "joinType": "MANY_TO_ONE", "condition": "fact_fulfillment.order_id = fact_orders.order_id" },
+    { "name": "risk_order", "models": ["fact_risk_events", "fact_orders"], "joinType": "MANY_TO_ONE", "condition": "fact_risk_events.order_id = fact_orders.order_id" },
+    { "name": "settlement_order", "models": ["fact_settlement", "fact_orders"], "joinType": "MANY_TO_ONE", "condition": "fact_settlement.order_id = fact_orders.order_id" },
+    { "name": "spend_channel", "models": ["fact_marketing_spend", "dim_channel"], "joinType": "MANY_TO_ONE", "condition": "fact_marketing_spend.channel_id = dim_channel.channel_id" },
+    { "name": "spend_campaign", "models": ["fact_marketing_spend", "dim_campaign"], "joinType": "MANY_TO_ONE", "condition": "fact_marketing_spend.campaign_id = dim_campaign.campaign_id" },
+    { "name": "ticket_order", "models": ["fact_support_tickets", "fact_orders"], "joinType": "MANY_TO_ONE", "condition": "fact_support_tickets.order_id = fact_orders.order_id" }
+  ]
+}
