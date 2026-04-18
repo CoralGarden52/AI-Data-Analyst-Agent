@@ -334,9 +334,15 @@ async function submitQuery() {
   selectedTurnId.value = turn.id
   queryInput.value = ''
   sending.value = true
-  let response: AnalysisResponse | null = null
-  let streamError = ''
-  let streamErrorPayload: AnalyzeErrorEvent | null = null
+  const streamState: {
+    response: AnalysisResponse | null
+    streamError: string
+    streamErrorPayload: AnalyzeErrorEvent | null
+  } = {
+    response: null,
+    streamError: '',
+    streamErrorPayload: null,
+  }
 
   try {
     await analyzeQuestionStream(
@@ -357,30 +363,31 @@ async function submitQuery() {
           if (message) appendLiveThought(turn, stage, message, meta)
         },
         onDone: (data) => {
-          response = data
+          streamState.response = data
         },
         onError: (data) => {
-          streamErrorPayload = data
-          streamError = String(data.detail || 'analysis_failed')
+          streamState.streamErrorPayload = data
+          streamState.streamError = String(data.detail || 'analysis_failed')
           const stage = String(data.debug?.stage || 'error')
-          appendLiveThought(turn, stage, streamError)
+          appendLiveThought(turn, stage, streamState.streamError)
         },
       }
     )
 
-    if (streamError) {
-      throw new Error(streamError)
+    if (streamState.streamError) {
+      throw new Error(streamState.streamError)
     }
-    if (!response) {
+    if (!streamState.response) {
       throw new Error('analysis_failed: stream ended without done event')
     }
+    const finalResponse = streamState.response
 
-    turn.result = response
+    turn.result = finalResponse
     turn.status = 'done'
 
     guidedSuggestions.value =
-      response.guided_next_questions?.length
-        ? response.guided_next_questions
+      finalResponse.guided_next_questions?.length
+        ? finalResponse.guided_next_questions
         : await getSuggestedQuestions(selectedDatasetId.value, question)
 
     if (activeSession.value.title === '新会话' || activeSession.value.title === '默认会话') {
@@ -390,8 +397,8 @@ async function submitQuery() {
     const detail = (error as { response?: { data?: { detail?: string } } })?.response?.data?.detail
     turn.status = 'error'
     turn.error = detail || (error as Error)?.message || '分析失败，请查看后端日志。'
-    if (streamErrorPayload?.debug) {
-      turn.errorDebug = streamErrorPayload.debug
+    if (streamState.streamErrorPayload?.debug) {
+      turn.errorDebug = streamState.streamErrorPayload.debug
     }
   } finally {
     activeSession.value.updatedAt = nowISO()
@@ -416,7 +423,7 @@ onBeforeUnmount(() => {
   <div class="wren-shell">
     <aside class="sidebar">
       <div class="brand">
-        <p class="brand-kicker">智能分析工作台</p>
+        <p class="brand-kicker">智能数据分析工作台</p>
         <h1>AI Data Analyst Agent</h1>
       </div>
 

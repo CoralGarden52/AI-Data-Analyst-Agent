@@ -5,6 +5,7 @@ import logging
 import queue
 import threading
 import traceback
+from datetime import date, datetime
 from collections.abc import Generator
 
 from fastapi import APIRouter, HTTPException, Query
@@ -62,8 +63,22 @@ def _get_orchestrator(dataset_id: str) -> AnalysisOrchestrator:
     return _orchestrators[dataset_id]
 
 
+def _json_default(value):
+    # Make SSE serialization robust for debug payloads that may contain pydantic models or date-like objects.
+    if hasattr(value, "model_dump"):
+        try:
+            return value.model_dump()
+        except Exception:
+            return str(value)
+    if isinstance(value, (datetime, date)):
+        return value.isoformat()
+    if isinstance(value, set):
+        return list(value)
+    return str(value)
+
+
 def _sse_event(event: str, data: dict) -> str:
-    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False, default=_json_default)}\n\n"
 
 
 @router.get("/healthz")

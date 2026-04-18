@@ -1,0 +1,42 @@
+﻿APP_NAME=AI Data Analyst Agent
+APP_VERSION=0.1.0
+HOST=0.0.0.0
+PORT=8000
+CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+SQLITE_PATH=./backend/data/warehouse.db
+MAX_ROWS=200
+DEFAULT_LIMIT=100
+MAX_REPAIR_ATTEMPTS=300
+
+# OpenAI-compatible LLM configuration
+# LLM_PROVIDER=openai
+LLM_BASE_URL=https://your-openai-compatible-endpoint/v1
+LLM_API_KEY=
+LLM_MODEL_ID=gpt-4o-mini
+SQL_GENERATION_MODEL_IDS=gpt-4o-mini
+LLM_TEMPERATURE=0.2
+LLM_MAX_TOKENS=4096
+LLM_TIMEOUT_SECONDS=180
+
+# LangSmith tracing
+LANGSMITH_TRACING=false
+LANGSMITH_PROJECT=ai-data-analyst-agent
+LANGSMITH_ENDPOINT=https://api.smith.langchain.com
+# Fill your LangSmith API Key here
+LANGSMITH_API_KEY=
+
+# Dedicated LLM for next-question suggestions
+NEXT_QUESTION_LLM_BASE_URL=https://your-openai-compatible-endpoint/v1
+NEXT_QUESTION_LLM_API_KEY=
+NEXT_QUESTION_LLM_MODEL_ID=gpt-4o-mini
+NEXT_QUESTION_LLM_TEMPERATURE=0.2
+NEXT_QUESTION_LLM_MAX_TOKENS=4096
+NEXT_QUESTION_LLM_TIMEOUT_SECONDS=180
+
+# Dedicated LLM for report generation agent
+REPORT_LLM_BASE_URL=https://your-openai-compatible-endpoint/v1
+REPORT_LLM_API_KEY=
+REPORT_LLM_MODEL_ID=gpt-4o-mini
+REPORT_LLM_TEMPERATURE=0.2
+REPORT_LLM_MAX_TOKENS=4096
+REPORT_LLM_TIMEOUT_SECONDS=180

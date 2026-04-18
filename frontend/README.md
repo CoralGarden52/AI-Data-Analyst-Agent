@@ -1,6 +1,6 @@
-﻿# Frontend (Vue + ECharts)
+﻿# 前端运行说明（Vue + ECharts）
 
-## Run
+## 启动步骤
 
 ```bash
 cd frontend
@@ -8,9 +8,12 @@ npm install
 npm run dev
 ```
 
-Vite dev server: `http://127.0.0.1:5173`
+开发服务器地址：`http://127.0.0.1:5173`
 
-Proxy is configured:
+## 接口代理
+
+已配置代理规则：
+
 - `/api/*` -> `http://127.0.0.1:8000/*`
 
-So make sure backend is running first (`python run.py` in `backend`).
+因此请先启动后端服务（在 `backend` 目录执行 `python run.py`）。

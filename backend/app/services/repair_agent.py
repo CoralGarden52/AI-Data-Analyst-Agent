@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import difflib
 import re
@@ -231,8 +231,27 @@ class RepairAgent:
         if "group by" in lowered:
             return None
 
-        if not any(token in question.lower() for token in ["按", "各", "分", "对比", "trend", "breakdown", "by "]):
-            return None
+        q_lower = (question or "").lower()
+        trend_or_breakdown = any(
+            token in q_lower
+            for token in [
+                "trend",
+                "time series",
+                "breakdown",
+                "by ",
+                "按",
+                "趋势",
+                "走势",
+                "变化",
+                "同比",
+                "环比",
+                "月份",
+                "月度",
+                "按月",
+                "按天",
+                "按周",
+            ]
+        )
 
         select_match = re.search(r"\bselect\b(.*?)\bfrom\b", sql, re.IGNORECASE | re.DOTALL)
         if not select_match:
@@ -244,7 +263,7 @@ class RepairAgent:
         if not non_agg:
             # For trend/compare questions, some models output aggregate-only SELECT.
             # We auto inject a month bucket on a detected time column, then GROUP BY it.
-            injected = self._inject_time_bucket_for_trend(sql)
+            injected = self._inject_time_bucket_for_trend(sql) if trend_or_breakdown else None
             if injected:
                 return injected, "business_ambiguity_candidates_generated:auto_time_bucket_group_by"
             return None
