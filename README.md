@@ -1,4 +1,4 @@
-﻿# AI-Data-Analyst-Agent
+﻿# QueryMind
 
 一个面向复杂业务数仓场景的 AI 数据分析系统。用户通过自然语言提问，系统自动完成语义理解、选表、SQL 生成、执行与修复，并输出图表建议与分析洞察。
 
@@ -46,66 +46,60 @@
 
 ## 项目中的智能体
 
-本项目不是“单一大模型一次性出结果”，而是由多个专职 Agent 按阶段协作完成一次分析。  
+本项目采用多 Agent 分工协作，而非单次大模型直出。
 主编排入口：`backend/app/services/orchestrator.py`
 
-1. `SemanticLearningAgent`（语义学习与选表 Agent）
-- 核心职责：把自然语言问题转成结构化分析意图（指标、维度、时间范围、过滤条件），并结合语义层做候选表筛选。
-- 输入：用户问题、语义层配置、业务术语词典、元数据。
-- 输出：`intent`、`selected_tables`、`schema_context`、`join_hints`、语义匹配说明。
-- 价值：在 SQL 生成前先“缩表+定语义”，降低多表场景下选错表概率。
-- 代码位置：`backend/app/services/semantic_learning_agent.py`
+1. `SemanticLearningAgent`（语义学习与选表）
+- 职责：解析问题意图并筛选候选表。
+- 输入：问题、术语词典、语义层与元数据。
+- 输出：`intent`、`selected_tables`、`schema_context`、`join_hints`。
+- 代码：`backend/app/services/semantic_learning_agent.py`
 
-2. `LangChainSQLAgentService`（SQL 生成 Agent）
-- 核心职责：在限定表范围下生成 SQL，支持多模型依次尝试与 SQL checker 校验。
-- 输入：问题文本、`schema_context`、候选表列表。
-- 输出：候选 SQL、最终 SQL、生成轨迹（模型、事件、策略）。
-- 价值：把“可执行 SQL 生成”标准化，并通过多模型与规则兜底提高成功率。
-- 代码位置：`backend/app/services/langchain_sql_agent.py`
+2. `LangChainSQLAgentService`（SQL 生成）
+- 职责：在限定表范围内生成可执行 SQL。
+- 输入：问题、`schema_context`、候选表。
+- 输出：候选 SQL、最终 SQL、生成轨迹。
+- 代码：`backend/app/services/langchain_sql_agent.py`
 
-3. `SQLReviewAgent`（SQL 语义审查 Agent）
-- 核心职责：执行前做业务语义审查，而不仅是语法检查。
-- 典型规则：趋势问题必须有时间桶；聚合查询要匹配足够的 `GROUP BY`；维度粒度要与问题一致。
-- 输入：问题、结构化意图、候选 SQL。
-- 输出：`pass/fail` 与可解释失败原因。
-- 代码位置：`backend/app/services/sql_review_agent.py`
+3. `SQLReviewAgent`（SQL 语义审查）
+- 职责：执行前做业务语义校验。
+- 规则：关注时间桶、分组粒度与问题一致性。
+- 输出：`pass/fail` 与失败原因。
+- 代码：`backend/app/services/sql_review_agent.py`
 
-4. `RepairAgent`（错误分类与定向修复 Agent）
-- 核心职责：对执行失败进行分类，再按类型进行定向修复，而非默认整条 SQL 重写。
-- 已覆盖类型：表/列不存在、语法错误、空结果、性能超时、业务歧义。
-- 修复策略示例：近似列名替换、重复 LIMIT 清理、过滤条件放宽、超时限流、自动补齐分组逻辑。
-- 回退策略：规则修复无效时再尝试 LLM 修复。
-- 代码位置：`backend/app/services/repair_agent.py`
+4. `RepairAgent`（错误分类与修复）
+- 职责：按错误类型做定向修复，避免整条重写。
+- 覆盖：表/列不存在、语法错、空结果、超时、业务歧义。
+- 策略：规则优先，无效再回退 LLM。
+- 代码：`backend/app/services/repair_agent.py`
 
-5. `InsightAgent`（默认洞察 Agent）
-- 核心职责：对查询结果做基础洞察总结与图表类型建议。
-- 当前输出：摘要标题、关键发现、图表建议、后续探索方向。
-- 注意：当前为轻量洞察，后续将增强异常检测、同比环比与结构化归因。
-- 代码位置：`backend/app/services/insight_agent.py`
+5. `InsightAgent`（默认洞察）
+- 职责：生成简要洞察与图表建议。
+- 输出：标题、关键发现、图表建议、后续方向。
+- 代码：`backend/app/services/insight_agent.py`
 
-6. `DatabaseAnalystAgent`（分析顾问 Agent）
-- 核心职责：作为“问题建议入口”对外提供统一能力，负责起始问题与后续追问建议。
-- 协作方式：内部委托 `NextQuestionAgent` 生成建议问题。
-- 使用场景：`/suggested-questions` 接口与分析完成后的追问推荐。
-- 代码位置：`backend/app/services/database_analyst_agent.py`
+6. `DatabaseAnalystAgent`（分析顾问）
+- 职责：统一提供问题建议入口。
+- 协作：委托 `NextQuestionAgent` 生成追问。
+- 场景：`/suggested-questions` 与分析后推荐。
+- 代码：`backend/app/services/database_analyst_agent.py`
 
-7. `NextQuestionAgent`（后续问题生成 Agent）
-- 核心职责：根据本次分析结果与上下文，生成下一步最有价值的问题（默认 3 条）。
-- 输入：数据集 ID、原问题、分析结果摘要（表、列、行数、SQL、洞察）。
-- 输出：可执行、可追问的问题列表。
-- 代码位置：`backend/app/services/next_question_agent.py`
+7. `NextQuestionAgent`（后续问题生成）
+- 职责：基于当前结果生成高价值追问（默认 3 条）。
+- 输入：数据集 ID、原问题、分析摘要。
+- 输出：可执行追问列表。
+- 代码：`backend/app/services/next_question_agent.py`
 
-8. `ReportAgent`（智能报告 Agent）
-- 核心职责：把分析结果转成可传播的业务报告，而不仅是原始表格。
-- 输出形态：`answer_markdown` + `echarts_option`（可直接渲染图表）。
-- 价值：缩短“查到数据 -> 写报告”的路径。
-- 代码位置：`backend/app/services/report_agent.py`
+8. `ReportAgent`（智能报告）
+- 职责：把分析结果整理为可传播报告。
+- 输出：`answer_markdown` + `echarts_option`。
+- 价值：缩短“查数到出报告”路径。
+- 代码：`backend/app/services/report_agent.py`
 
-9. `SchemaAgent`（兼容/预留 Agent）
-- 核心职责：提供规则式的选表与 Join 推断（基于词面匹配与关系图最短路径）。
-- 当前定位：兼容模块，主链路优先由 `SemanticLearningAgent` 驱动。
-- 代码位置：`backend/app/services/schema_agent.py`
-
+9. `SchemaAgent`（兼容/预留）
+- 职责：提供规则式选表与 Join 推断。
+- 定位：兼容模块，主链路由 `SemanticLearningAgent` 驱动。
+- 代码：`backend/app/services/schema_agent.py`
 ### 协作流程（一次分析请求）
 
 `SemanticLearningAgent -> LangChainSQLAgentService -> SQLReviewAgent -> Execution -> RepairAgent(必要时循环) -> InsightAgent -> DatabaseAnalystAgent/NextQuestionAgent`
@@ -162,3 +156,4 @@ npm run dev
 - `GET /datasets`：数据集列表
 - `POST /analyze`：核心分析接口（SSE 流式返回）
 - `POST /report/generate`：报告生成
+
